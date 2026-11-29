@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Maxem — Liquid Glass & Spring Motion Study OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="ambient-layer" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar glass">
+      <div class="brand">
+        <span class="brand-mark">M</span>
+        <div class="brand-meta">
+          <strong>Maxem</strong>
+          <small>Liquid Glass Study OS</small>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="pill-btn" id="themeBtn" aria-label="تبديل النمط">تلقائي</button>
+        <button type="button" class="pill-btn" id="openAdminBtn">غرفة الأدمن</button>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <!-- الصفحة الرئيسية -->
+      <section class="page active" id="page-home">
+        <div class="card glass hero">
+          <span class="badge">MAXEM STUDY WORKSPACE</span>
+          <h1>ذاكر بوضوح.<br><em>حوّل صفحات الكتب والـ PDF المصوّرة إلى دروس وخرائط ذهنية.</em></h1>
+          <p class="lead">
+            ارفع ملف PDF أو ضع رابطاً أو الصق نصاً أو صوراً؛ يكتشف Maxem الصفحات النصية أو المصورة تدريجياً، ويقسّم المحتوى إلى دروس واضحة، ويبني لك شرحاً وخريطة ذهنية تفاعلية واختباراً وأرشيفاً محلياً قابلاً للتصدير والاستيراد.
+          </p>
+          <div class="btn-row">
+            <button type="button" class="pill-btn primary" data-go="reader">ابدأ بإدخال الكتاب <span>←</span></button>
+            <button type="button" class="pill-btn" data-go="studio">افتح استوديو الدروس</button>
+            <button type="button" class="pill-btn" data-go="archive">الأرشيف والجدول</button>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="card glass metric">
+            <span>الدروس المحللة</span>
+            <strong id="metricLessons">0</strong>
+          </div>
+          <div class="card glass metric">
+            <span>العناصر المؤرشفة</span>
+            <strong id="metricArchive">0</strong>
+          </div>
+          <div class="card glass metric">
+            <span>دقائق المذاكرة</span>
+            <strong id="metricMinutes">0</strong>
+          </div>
+          <div class="card glass metric">
+            <span>الرتبة الحالية</span>
+            <strong id="metricRank" class="accent">E</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- صفحة إدخال الكتاب وقراءة PDF النصي والمصوّر -->
+      <section class="page" id="page-reader">
+        <div class="card glass">
+          <div class="section-head">
+            <div>
+              <h2>إدخال الكتاب أو الصفحات الدراسية</h2>
+              <p class="muted">يدعم ملفات PDF النصية، وملفات PDF المصورة (صفحات ورق صور)، وصور الصفحات، والروابط، والنصوص المباشرة.</p>
+            </div>
+            <span class="pill-tag" id="engineBadge">محرك جاهز</span>
+          </div>
+
+          <div class="btn-row">
+            <label class="pill-btn primary">
+              <span>اختيار ملف PDF من الجهاز</span>
+              <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" hidden />
+            </label>
+            <label class="pill-btn">
+              <span>رفع صور صفحات (OCR)</span>
+              <input type="file" id="imagesInput" accept="image/*" multiple hidden />
+            </label>
+            <button type="button" class="pill-btn" id="clearReaderBtn">تفريغ</button>
+          </div>
+
+          <div class="form-grid" style="margin-top: 14px;">
+            <div class="field grow">
+              <label for="pdfUrlInput">رابط مباشر لملف PDF أو Google Drive</label>
+              <div class="inline-row">
+                <input type="url" id="pdfUrlInput" class="glass-input" dir="ltr" placeholder="https://example.com/book.pdf أو رابط Google Drive" />
+                <button type="button" class="pill-btn primary" id="fetchUrlBtn">جلب الرابط</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="pageFromInput">من صفحة</label>
+              <input type="number" id="pageFromInput" class="glass-input num-input" min="1" value="1" />
+            </div>
+
+            <div class="field">
+              <label for="pageToInput">إلى صفحة (0 = الكل)</label>
+              <input type="number" id="pageToInput" class="glass-input num-input" min="0" value="0" />
+            </div>
+          </div>
+
+          <div class="inline-options">
+            <label class="check-pill">
+              <input type="checkbox" id="preferOcrToggle" />
+              <span>إجبار وضع OCR على الصفحات المصورة</span>
+            </label>
+            <label class="check-pill">
+              <input type="checkbox" id="enhanceContrastToggle" checked />
+              <span>تحسين تباين الصور قبل OCR</span>
+            </label>
+            <button type="button" class="pill-btn small" id="stopExtractBtn" disabled>إيقاف المعالجة</button>
+          </div>
+
+          <div class="progress-box hidden" id="progressBox">
+            <div class="progress-top">
+              <span id="progressText">جاري التجهيز...</span>
+              <strong id="progressPct">0%</strong>
+            </div>
+            <div class="progress-bar"><i id="progressFill"></i></div>
+          </div>
+
+          <div class="notice" id="readerNotice">الحالة: جاهز لاستقبال ملف PDF أو صور أو رابط أو نص.</div>
+        </div>
+
+        <div class="card glass">
+          <div class="section-head">
+            <div>
+              <h3>مراجعة وتعديل النص المستخرج</h3>
+              <p class="muted">يمكنك مراجعة النص المستخرج من الصفحات المصورة أو لصق/تعديل أي فقرة قبل التقسيم إلى دروس.</p>
+            </div>
+            <span class="pill-tag" id="charCounter">0 حرف</span>
+          </div>
+
+          <textarea id="extractedEditor" class="glass-input editor" placeholder="اكتب أو الصق النص هنا، أو ارفع ملف PDF / صوراً ليظهر النص المستخرج هنا..."></textarea>
+
+          <div class="btn-row" style="margin-top: 12px;">
+            <button type="button" class="pill-btn primary" id="splitAndAnalyzeBtn" disabled>تقسيم تلقائي إلى دروس وتحليل الدرس الحالي</button>
+            <button type="button" class="pill-btn" id="addLessonBreakBtn" disabled>إدراج فاصل درس جديد عند المؤشر</button>
+          </div>
+        </div>
+
+        <div class="card glass hidden" id="lessonsPreviewCard">
+          <div class="section-head">
+            <div>
+              <h3>الدروس المكتشفة تلقائياً</h3>
+              <p class="muted">اختر أي درس لفتحه مباشرة في الاستوديو أو عدّل عنوانه.</p>
+            </div>
+            <span class="pill-tag" id="detectedLessonsCount">0 دروس</span>
+          </div>
+          <div class="lessons-list" id="detectedLessonsList"></div>
+        </div>
+      </section>
+
+      <!-- صفحة استوديو الدروس والخريطة الذهنية والاختبار -->
+      <section class="page" id="page-studio">
+        <div class="card glass">
+          <div class="section-head">
+            <div>
+              <span class="badge">LESSON STUDIO</span>
+              <h2 id="studioLessonTitle">لا يوجد درس محدد بعد</h2>
+              <p class="muted" id="studioLessonMeta">انتقل إلى تبويب «الكتاب» لإدخال مصدر وتقسيمه إلى دروس.</p>
+            </div>
+            <div class="stepper">
+              <button type="button" class="pill-btn small" id="prevLessonBtn" disabled>السابق</button>
+              <span class="pill-tag" id="lessonIndexPill">0 / 0</span>
+              <button type="button" class="pill-btn small" id="nextLessonBtn" disabled>التالي</button>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top: 14px;">
+            <button type="button" class="pill-btn primary" id="reanalyzeLessonBtn" disabled>إعادة تحليل الدرس</button>
+            <button type="button" class="pill-btn" id="archiveLessonBtn" disabled>حفظ في الأرشيف</button>
+            <button type="button" class="pill-btn" id="exportPdfBtn" disabled>تصدير PDF / طباعة</button>
+            <button type="button" class="pill-btn primary" id="toggleQuizBtn" disabled>بدء الاختبار</button>
+          </div>
+        </div>
+
+        <div class="studio-layout">
+          <article class="card glass span-full">
+            <div class="section-head">
+              <h3>الخريطة الذهنية التفاعلية</h3>
+              <div class="map-toolbar">
+                <button type="button" class="pill-btn small" id="zoomInBtn">+</button>
+                <button type="button" class="pill-btn small" id="zoomOutBtn">−</button>
+                <button type="button" class="pill-btn small" id="resetMapBtn">إعادة ضبط</button>
+              </div>
+            </div>
+            <div class="map-viewport" id="mapViewport">
+              <div class="map-canvas" id="mapCanvas">
+                <p class="muted">ستظهر هنا فروع الدرس ومفاهيمه بشكل تفاعلي؛ اضغط على أي فرع لتوسيع أو طي تفاصيله.</p>
+              </div>
+            </div>
+            <div class="branch-detail" id="branchDetail">اختر عقدة من الخريطة الذهنية لعرض شرحها التفصيلي.</div>
+          </article>
+
+          <article class="card glass">
+            <h3>ملخص وشرح الدرس</h3>
+            <div class="prose-box" id="lessonSummaryBox">سيظهر هنا ملخص الدرس وشرحه المنظم بعد التحليل.</div>
+          </article>
+
+          <article class="card glass">
+            <h3>النقاط والمفاهيم الأساسية</h3>
+            <ul class="bullet-list" id="lessonPointsList">
+              <li class="muted">ستظهر هنا أهم النقاط والمفاهيم المستخرجة من نص الدرس.</li>
+            </ul>
+          </article>
+
+          <article class="card glass span-full">
+            <h3>أسئلة مراجعة مقترحة</h3>
+            <div class="qa-list" id="lessonQuestionsBox">
+              <p class="muted">ستظهر هنا أسئلة تدريبية مبنية على محتوى الدرس.</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- لوحة الاختبار التفاعلي -->
+        <div class="card glass hidden" id="quizCard" style="margin-top: 16px;">
+          <div class="section-head">
+            <h3>اختبار الدرس التفاعلي</h3>
+            <div class="quiz-meta">
+              <span class="pill-tag" id="quizProgressTag">سؤال 1 / 1</span>
+              <span class="pill-tag" id="quizHeartsTag">♥ ♥ ♥</span>
+              <span class="pill-tag" id="quizScoreTag">النقاط: 0</span>
+            </div>
+          </div>
+
+          <h4 class="quiz-question" id="quizQuestionText"></h4>
+          <div class="quiz-choices" id="quizChoicesBox"></div>
+          <div class="notice hidden" id="quizExplanationBox" style="margin-top: 12px;"></div>
+
+          <div class="btn-row" style="margin-top: 14px;">
+            <button type="button" class="pill-btn primary hidden" id="nextQuizBtn">السؤال التالي</button>
+            <button type="button" class="pill-btn" id="closeQuizBtn">إنهاء الاختبار</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- صفحة الأرشيف وجدول المذاكرة والنسخ الاحتياطي -->
+      <section class="page" id="page-archive">
+        <div class="card glass">
+          <div class="section-head">
+            <div>
+              <h2>الأرشيف والنسخ الاحتياطي</h2>
+              <p class="muted">الدروس والخرائط المحفوظة محلياً في المتصفح مع إمكانية تصدير أو استيراد ملف JSON.</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="pill-btn" id="exportJsonBtn">تصدير JSON</button>
+              <label class="pill-btn">
+                <span>استيراد JSON</span>
+                <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+              </label>
+            </div>
+          </div>
+          <div class="archive-list" id="archiveList">
+            <p class="muted">لا توجد عناصر محفوظة في الأرشيف بعد.</p>
+          </div>
+        </div>
+
+        <div class="card glass">
+          <h3>سجل جلسات المذاكرة</h3>
+          <div class="form-grid" style="margin-top: 10px;">
+            <div class="field grow">
+              <label for="sessionTopicInput">المادة أو الدرس</label>
+              <input type="text" id="sessionTopicInput" class="glass-input" placeholder="مثال: مراجعة الفصل الثاني" />
+            </div>
+            <div class="field">
+              <label for="sessionMinutesInput">المدة (بالدقائق)</label>
+              <input type="number" id="sessionMinutesInput" class="glass-input num-input" min="5" max="600" value="25" />
+            </div>
+            <div class="field align-end">
+              <button type="button" class="pill-btn primary" id="addSessionBtn">إضافة جلسة</button>
+            </div>
+          </div>
+          <div class="sessions-list" id="sessionsList" style="margin-top: 14px;"></div>
+        </div>
+      </section>
+
+      <!-- صفحة غرفة الأدمن المحمية -->
+      <section class="page" id="page-admin">
+        <div class="card glass">
+          <div class="section-head">
+            <div>
+              <h2>غرفة تحكم الأدمن وإعدادات الذكاء الاصطناعي</h2>
+              <p class="muted">حماية الوصول بكلمة مرور مجزأة بـ SHA-256 وحفظ إعدادات النموذج/الـ Worker محلياً.</p>
+            </div>
+            <span class="pill-tag" id="adminLockStatus">مغلق</span>
+          </div>
+
+          <div id="adminGatePanel" style="margin-top: 16px;">
+            <p class="muted" id="adminSetupHint">
+              لأول مرة، عيّن كلمة مرور جديدة لغرفة الأدمن. (أو استخدم الكلمة الافتراضية <code>maxem-admin</code> ثم غيّرها فوراً).
+            </p>
+            <form id="adminAuthForm" class="form-grid" style="margin-top: 10px;">
+              <div class="field grow">
+                <label for="adminPassInput">كلمة المرور</label>
+                <input type="password" id="adminPassInput" class="glass-input" required autocomplete="current-password" />
+              </div>
+              <div class="field align-end">
+                <button type="submit" class="pill-btn primary" id="adminAuthSubmitBtn">دخول</button>
+              </div>
+            </form>
+            <div class="notice hidden" id="adminAuthMsg" style="margin-top: 12px;"></div>
+          </div>
+
+          <div id="adminConsolePanel" class="hidden" style="margin-top: 16px;">
+            <div class="form-grid">
+              <div class="field">
+                <label for="aiProviderSelect">وضع التحليل</label>
+                <select id="aiProviderSelect" class="glass-input">
+                  <option value="smart-local">محلل ذكي محلي فوري (بدون مفتاح)</option>
+                  <option value="worker">خادم وسيط Cloudflare Worker (/api/lesson)</option>
+                  <option value="gemini">مفتاح Gemini API مباشر (محفوظ محلياً)</option>
+                </select>
+              </div>
+
+              <div class="field grow">
+                <label for="workerUrlInput">رابط Cloudflare Worker (اختياري)</label>
+                <input type="url" id="workerUrlInput" class="glass-input" dir="ltr" placeholder="https://your-worker.workers.dev" />
+              </div>
+
+              <div class="field grow">
+                <label for="geminiApiKeyInput">مفتاح Gemini API Key (اختياري)</label>
+                <input type="password" id="geminiApiKeyInput" class="glass-input" dir="ltr" placeholder="AIza..." />
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-top: 14px;">
+              <button type="button" class="pill-btn primary" id="saveAdminConfigBtn">حفظ إعدادات التحليل</button>
+              <button type="button" class="pill-btn" id="clearGeminiKeyBtn">حذف المفتاح</button>
+              <button type="button" class="pill-btn" id="changeAdminPassBtn">تغيير كلمة مرور الأدمن</button>
+              <button type="button" class="pill-btn" id="lockAdminBtn">قفل الغرفة</button>
+            </div>
+
+            <div class="notice" id="adminConfigNotice" style="margin-top: 12px;">
+              ملاحظة أمان: تخزين المفاتيح في المتصفح مناسب للاستخدام الشخصي فقط؛ وللمواقع العامة يُنصح باستخدام Cloudflare Worker لإخفاء المفتاح على الخادم.
+            </div>
+
+            <div class="admin-stats" style="margin-top: 16px;">
+              <div class="mini-stat">
+                <span>عدد مرات فتح الأدمن</span>
+                <strong id="adminOpenCount">0</strong>
+              </div>
+              <div class="mini-stat">
+                <span>عدد الدروس المحللة</span>
+                <strong id="adminAnalyzedCount">0</strong>
+              </div>
+              <div class="mini-stat">
+                <span>حالة المفتاح</span>
+                <strong id="adminKeyState">غير مضبوط</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="dock glass" aria-label="التنقل السفلي">
+    <span class="dock-pill" id="dockPill"></span>
+    <button type="button" class="dock-item active" data-page="home">الرئيسية</button>
+    <button type="button" class="dock-item" data-page="reader">الكتاب</button>
+    <button type="button" class="dock-item" data-page="studio">الاستوديو</button>
+    <button type="button" class="dock-item" data-page="archive">الأرشيف</button>
+  </nav>
+</body>
+</html>

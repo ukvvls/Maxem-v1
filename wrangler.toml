@@ -1,0 +1,6 @@
+name = "maxem-gateway"
+main = "worker.js"
+compatibility_date = "2026-11-28"
+
+[vars]
+ALLOWED_ORIGIN = "https://ukvvls.github.io"
